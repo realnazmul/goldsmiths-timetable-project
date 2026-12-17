@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Goldsmiths, University of London | Timetables &amp; Campus Navigation</title>
+  <meta name="description" content="Official modern Goldsmiths Timetable and Campus Wayfinding system for students and staff. Live room availability, weekly grid matrix, and turn-by-turn directions." />
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Leaflet.js – open-source map library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Google Fonts: Inter (Grotesque body/display) & Newsreader (Serif brand accents) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       GLOBAL SVG SYMBOLS SPRITE (Crisp Scalable Icons for Entire Site)
+  ══════════════════════════════════════════════════════════════════ -->
+  <svg style="display:none;" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Goldsmiths Logo Wordmark -->
+      <symbol id="icon-goldsmiths-logo" viewBox="0 0 240 40">
+        <text x="0" y="24" font-family="'Newsreader', Georgia, serif" font-size="25" font-weight="700" fill="currentColor" letter-spacing="-0.02em">Goldsmiths</text>
+        <text x="0" y="36" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="currentColor" letter-spacing="0.18em">UNIVERSITY OF LONDON</text>
+      </symbol>
+
+      <!-- Pin / Location -->
+      <symbol id="icon-pin" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+      </symbol>
+
+      <!-- Map pin (round head on a stem, matching the campus map markers) -->
+      <symbol id="icon-map-pin" viewBox="0 0 24 32">
+        <rect x="11.1" y="11" width="1.8" height="19" rx="0.9" fill="currentColor" opacity="0.5"/>
+        <circle cx="12" cy="10" r="9" fill="currentColor"/>
+        <circle cx="9.2" cy="6.9" r="2.7" fill="#FFFFFF" opacity="0.45"/>
+      </symbol>
+
+      <!-- Route direction arrow -->
+      <symbol id="icon-route-arrow" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 3 21 20 12 15.6 3 20Z"/>
+      </symbol>
+
+      <!-- Walking Person -->
+      <symbol id="icon-walk" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/>
+      </symbol>
+
+      <!-- Calendar -->
+      <symbol id="icon-calendar" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/>
+      </symbol>
+
+      <!-- Clock -->
+      <symbol id="icon-clock" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+      </symbol>
+
+      <!-- User Profile -->
+      <symbol id="icon-user" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+      </symbol>
+
+      <!-- Graduation Cap / Programme -->
+      <symbol id="icon-grad-cap" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
+      </symbol>
+
+      <!-- Book / Module / Library -->
+      <symbol id="icon-book" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/>
+      </symbol>
+
+      <!-- Lecturer / Presenter -->
+      <symbol id="icon-lecturer" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6zm6 3c.83 0 1.5.67 1.5 1.5S10.83 12 10 12s-1.5-.67-1.5-1.5S9.17 9 10 9zm4 5H6v-1c0-1.33 2.67-2 4-2s4 .67 4 2v1zm4-1h-2v-1h2v1zm0-2h-2v-1h2v1zm0-2h-2V7h2v1z"/>
+      </symbol>
+
+      <!-- Door / Room Availability -->
+      <symbol id="icon-door" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M19 19V5c0-1.1-.9-2-2-2H7c-1.1 0-2 .9-2 2v14H3v2h18v-2h-2zm-4-6h-2v-2h2v2z"/>
+      </symbol>
+
+      <!-- Coffee Cup -->
+      <symbol id="icon-coffee" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/>
+      </symbol>
+
+      <!-- Search -->
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+      </symbol>
+
+      <!-- Notification Bell -->
+      <symbol id="icon-bell" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/>
+      </symbol>
+
+      <!-- Check Circle -->
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+      </symbol>
+
+      <!-- Close / Cross -->
+      <symbol id="icon-close" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+      </symbol>
+
+      <!-- Compass / Navigation -->
+      <symbol id="icon-nav" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+      </symbol>
+
+      <!-- Grid Matrix -->
+      <symbol id="icon-grid" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M4 11h5V5H4v6zm0 7h5v-6H4v6zm6 0h5v-6h-5v6zm6 0h5v-6h-5v6zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z"/>
+      </symbol>
+
+      <!-- Chevron Right -->
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>
+      </symbol>
+
+      <!-- Chevron Left -->
+      <symbol id="icon-arrow-left" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M15.41 7.41L10.83 12l4.58 4.59L14 18l-6-6 6-6 1.41 1.41z"/>
+      </symbol>
+
+      <!-- Destination Flag -->
+      <symbol id="icon-flag" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/>
+      </symbol>
+
+      <!-- GPS / Satellite -->
+      <symbol id="icon-gps" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+      </symbol>
+
+      <!-- Download / Export -->
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+      </symbol>
+
+      <!-- External Link -->
+      <symbol id="icon-external" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
+      </symbol>
+
+      <!-- Apple Logo -->
+      <symbol id="icon-apple" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.38c.62-.75 1.04-1.8 1.01-2.88-.96.04-2.12.64-2.8 1.44-.59.69-.97 1.76-.94 2.84 1.07.08 2.11-.55 2.73-1.4z"/>
+      </symbol>
+
+      <!-- Google Logo -->
+      <symbol id="icon-google" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+        <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+      </symbol>
+
+      <!-- Microsoft Outlook Logo -->
+      <symbol id="icon-outlook" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M22 6.5l-10 6.5-10-6.5V19h20V6.5zm-10 4.5L2 4.5h20l-10 6.5z"/>
+      </symbol>
+
+      <!-- Info Icon -->
+      <symbol id="icon-info" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+      </symbol>
+
+      <!-- Location Pin Icon -->
+    <symbol id="icon-location" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+      <circle cx="12" cy="10" r="3"></circle>
+    </symbol>
+    <!-- Compass Icon -->
+    <symbol id="icon-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+    </symbol>
+      <!-- Chevron Down Icon -->
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </symbol>
+  </defs>
+  </svg>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       1. OFFICIAL GOLDSMITHS GLOBAL HEADER BAR (Deep Charcoal #111)
+  ══════════════════════════════════════════════════════════════════ -->
+  <header class="gold-site-header" id="top">
+    <!-- Row 1: Pure White Institutional Header -->
+    <div class="gold-white-bar">
+      <div class="gold-container gold-white-bar__inner">
+        <!-- Official Goldsmiths Logo Image -->
+        <a href="https://www.gold.ac.uk/" class="gold-brand" aria-label="Goldsmiths, University of London Homepage" target="_blank" rel="noopener">
+          <img src="goldsmiths-logo.png" alt="Goldsmiths, University of London" class="gold-brand__img" width="168" height="42" />
+        </a>
+
+        <!-- Right Side: Search, Student Identity & Menu -->
+        <div class="gold-white-bar__right">
+          <div class="gold-header-actions">
+            <button class="gold-search-trigger" id="global-search-btn" aria-label="Search modules and rooms" aria-expanded="false" aria-controls="gold-search-bar">
+              <svg class="ui-icon ui-icon--sm"><use href="#icon-search"></use></svg>
+              <span>Search</span>
+            </button>
+            <div class="gold-user-pill">
+              <span class="gold-user-avatar">NH</span>
+              <span class="gold-user-name">Nazmul Hossain · CS Y2</span>
+            </div>
+            <!-- Mobile Hamburger Toggle -->
+            <button class="gold-hamburger" id="mobile-menu-toggle" aria-label="Toggle Navigation Menu" aria-expanded="false" aria-controls="mobile-menu-drawer">
+              <span class="gold-hamburger__bar"></span>
+              <span class="gold-hamburger__bar"></span>
+              <span class="gold-hamburger__bar"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Dark Charcoal Sub-bar with the section navigation -->
+    <div class="gold-charcoal-bar">
+      <div class="gold-container gold-charcoal-bar__inner">
+        <span class="gold-charcoal-bar__title">Timetables &amp; Campus Navigation</span>
+
+        <nav class="gold-charcoal-bar__links" aria-label="Timetable sections">
+          <a href="#today" class="gold-charcoal-link active">Today</a>
+          <a href="#week" class="gold-charcoal-link">Timetable</a>
+          <a href="#map-section" class="gold-charcoal-link">Campus Map</a>
+          <a href="#sync" class="gold-charcoal-link">Calendar Sync</a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Quick Search Dropdown Overlay -->
+    <div class="gold-search-bar" id="gold-search-bar" hidden>
+      <div class="gold-container gold-search-bar__inner">
+        <svg class="ui-icon ui-icon--muted"><use href="#icon-search"></use></svg>
+        <input type="search" id="global-search-input" class="gold-search-bar__input" placeholder="Search modules, courses, staff, rooms, or study spaces..." autocomplete="off" />
+        <button class="gold-search-bar__close" id="gold-search-close" aria-label="Close search">
+          <svg class="ui-icon"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Slide-Out Drawer Navigation (Matching Screenshot media_1794692824681_f00a8105.jpg) -->
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" hidden></div>
+    <div class="mobile-drawer" id="mobile-menu-drawer" aria-hidden="true">
+      <div class="mobile-drawer__header">
+        <img src="goldsmiths-logo.png" alt="Goldsmiths" class="mobile-drawer__logo-img" width="130" height="32" />
+        <button class="gold-btn-icon" id="mobile-drawer-close" aria-label="Close menu">
+          <svg class="ui-icon"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+      <div class="mobile-drawer__user">
+        <span class="gold-user-badge__avatar gold-user-badge__avatar--lg">NH</span>
+        <div>
+          <strong>Nazmul Hossain</strong>
+          <span class="text-muted block text-xs">Student ID: 512191BY2 · Computing Y2</span>
+        </div>
+      </div>
+      <nav class="mobile-drawer__nav">
+        <!-- Direct Student Timetable Links -->
+        <a href="#today" class="mobile-drawer__link active">
+          <svg class="ui-icon"><use href="#icon-calendar"></use></svg>
+          Today's Schedule &amp; Room Alerts
+        </a>
+        <a href="#week" class="mobile-drawer__link">
+          <svg class="ui-icon"><use href="#icon-grid"></use></svg>
+          Weekly Timetable Matrix (Scientia)
+        </a>
+        <a href="#map-section" class="mobile-drawer__link">
+          <svg class="ui-icon"><use href="#icon-pin"></use></svg>
+          Campus Wayfinding &amp; Walking Nav
+        </a>
+        <a href="#sync" class="mobile-drawer__link">
+          <svg class="ui-icon"><use href="#icon-download"></use></svg>
+          Subscribe to Calendar Feed (.ics)
+        </a>
+        <hr class="mobile-drawer__divider" />
+        <span class="mobile-drawer__section-label" style="font-size:0.75rem;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.05em;padding:4px 16px;display:block;">Campus &amp; Services</span>
+        <a href="https://learn.gold.ac.uk/" class="mobile-drawer__link" target="_blank" rel="noopener">
+          <svg class="ui-icon"><use href="#icon-grad-cap"></use></svg>
+          Learn.gold (VLE)
+        </a>
+        <a href="https://www.gold.ac.uk/library/" class="mobile-drawer__link" target="_blank" rel="noopener">
+          <svg class="ui-icon"><use href="#icon-book"></use></svg>
+          Goldsmiths Library &amp; Study Spaces
+        </a>
+        <a href="https://www.gold.ac.uk/staff-students/info/cafes/" class="mobile-drawer__link" target="_blank" rel="noopener">
+          <svg class="ui-icon"><use href="#icon-coffee"></use></svg>
+          Campus Cafés &amp; Dining
+        </a>
+        <a href="https://www.gold.ac.uk/media/docs/about/Campus-Map-Accessibility.pdf" class="mobile-drawer__link" target="_blank" rel="noopener">
+          <svg class="ui-icon"><use href="#icon-location"></use></svg>
+          Accessibility Campus Map (PDF)
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       2. HERO SECTION: LIVE STUDENT STATUS & NEXT SCHEDULED CLASS
+  ══════════════════════════════════════════════════════════════════ -->
+  <main>
+    <section class="gold-section hero-section" id="today">
+      <div class="gold-container">
+        <!-- Goldsmiths Signature Ochre Wave Banner (Exact Match: media_1794692797941_83d9e0a9.jpg) -->
+        <div class="gold-wave-banner">
+          <div class="gold-wave-banner__content">
+            <span class="gold-wave-banner__eyebrow">Goldsmiths, University of London · Scientia Timetables</span>
+            <h1 class="gold-wave-banner__title">Student Timetable &amp; Campus Day</h1>
+            <p class="gold-wave-banner__greeting"><span id="greeting-text">Good morning, Nazmul 👋 ·</span> <span id="live-date">Today</span></p>
+            <div class="gold-wave-banner__badges">
+              <span class="gold-badge gold-badge--charcoal" id="hero-week-badge">Autumn Term · Week 14</span>
+              <span class="gold-badge gold-badge--charcoal" id="hero-loc-badge">
+                <svg class="ui-icon ui-icon--xs"><use href="#icon-location"></use></svg>
+                <span id="hero-loc-badge-text">In RHB Main Building</span>
+              </span>
+              <span class="gold-badge gold-badge--white">
+                <svg class="ui-icon ui-icon--xs"><use href="#icon-clock"></use></svg>
+                10-min Changeover Buffer
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Student Location Quick Selector -->
+        <div class="loc-bar-wrap">
+          <div class="loc-bar__left">
+            <label class="loc-bar__label" for="user-location-select">
+              <svg class="ui-icon ui-icon--sm"><use href="#icon-location"></use></svg>
+              Your Location:
+            </label>
+            <select class="gold-select" id="user-location-select">
+              <option value="RHB" selected>Richard Hoggart Building (RHB Main)</option>
+              <option value="CGB">Caroline Graveson Building (CGB Batavia Rd)</option>
+              <option value="PSH">Professor Stuart Hall Building (PSH)</option>
+              <option value="LIB">Rutherford Building &amp; Library</option>
+              <option value="BEN">Ben Pimlott Building (Laurie Grove)</option>
+              <option value="SU">Students' Union Building (Dixon Rd)</option>
+              <option value="WHITEHEAD">Whitehead Building (Ian Gulland)</option>
+              <option value="GPS">📡 Use Real-Time Device GPS</option>
+            </select>
+          </div>
+          <div class="loc-bar__right">
+            <span class="tracking-pill" id="tracking-status-pill">
+              <span class="tracking-pill__dot"></span>
+              <span id="tracking-status-text">In RHB Main</span>
+            </span>
+            <button class="gold-btn gold-btn--secondary gold-btn--sm" id="live-gps-btn">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-gps"></use></svg>
+              GPS
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Room Alert Notice -->
+        <div class="gold-alert" id="alert-banner" role="status" aria-live="polite">
+          <div class="gold-alert__icon-wrap">
+            <svg class="ui-icon gold-alert__icon"><use href="#icon-bell"></use></svg>
+          </div>
+          <div class="gold-alert__content">
+            <strong id="alert-banner-title">Room Relocation Notice:</strong>
+            <span id="alert-banner-detail">HCI Lecture &amp; Seminar are now taught in RHB 122 — check the room on your timetable before you travel.</span>
+            <button type="button" class="gold-alert__action map-trigger" id="alert-banner-action" hidden>
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-walk"></use></svg>
+              <span>Guide me to the new room</span>
+            </button>
+          </div>
+          <button class="gold-alert__close" id="alert-dismiss" aria-label="Dismiss alert">
+            <svg class="ui-icon"><use href="#icon-close"></use></svg>
+          </button>
+        </div>
+
+        <!-- Next Scheduled Class Card -->
+        <div class="next-class-card" id="next-class-card">
+          <div class="next-class-card__badge-row">
+            <span class="next-class-card__kicker">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-grad-cap"></use></svg>
+              <span id="next-class-day-label">Next Scheduled Teaching Session · Today</span>
+            </span>
+            <span class="activity-pill activity-pill--lecture" id="next-class-pill">Lecture</span>
+            <span class="status-badge" id="next-class-status" hidden></span>
+            <span class="next-class-card__code" id="next-class-code">IS52046B · Computer Science Y2</span>
+          </div>
+
+          <h2 class="next-class-card__title" id="next-class-title">Human-Computer Interaction: Theory, Practice &amp; Evaluation</h2>
+
+          <div class="next-class-card__meta">
+            <div class="meta-item">
+              <svg class="ui-icon ui-icon--sm ui-icon--muted"><use href="#icon-clock"></use></svg>
+              <div>
+                <strong id="next-class-time">15:00 – 17:00</strong>
+                <span class="text-xs text-muted block">Teaching commences on the hour</span>
+              </div>
+            </div>
+            <div class="meta-item">
+              <svg class="ui-icon ui-icon--sm ui-icon--muted"><use href="#icon-user"></use></svg>
+              <div>
+                <strong id="next-class-tutors">Dr. Gregory Mills · Cassie Li</strong>
+                <span class="text-xs text-muted block">Department of Computing</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="next-class-card__actions">
+            <button class="gold-btn gold-btn--primary map-trigger" id="next-class-location"
+                    data-room="RHB 122"
+                    data-building="Richard Hoggart Building"
+                    data-code="RHB"
+                    data-lat="51.47410" data-lng="-0.03545"
+                    data-type="class">
+              <svg class="ui-icon"><use href="#icon-walk"></use></svg>
+              <span id="next-class-place"><strong>RHB 122</strong> · Richard Hoggart Building</span>
+              <span class="gold-btn__arrow" id="next-class-arrow">Show Walk Route →</span>
+            </button>
+          </div>
+
+          <p class="next-class-card__previous" id="next-class-previous" hidden></p>
+        </div>
+
+
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         4. TIMETABLE EXPLORER & SCIENTIA 2.0 MATRIX
+    ══════════════════════════════════════════════════════════════════ -->
+    <section class="gold-section timeline-section" id="week">
+      <div class="gold-container">
+        <!-- Section Header -->
+        <div class="section-heading">
+          <div>
+            <span class="gold-eyebrow">Academic Scheduling Database</span>
+            <h2 class="section-title">
+              <svg class="ui-icon text-charcoal"><use href="#icon-calendar"></use></svg>
+              Goldsmiths Timetable Explorer
+            </h2>
+            <p class="section-sub">
+              Search cohorts, explore modules, inspect lecturer schedules, check lab availability, or step through terms &amp; academic years.
+            </p>
+          </div>
+        </div>
+
+        <!-- Live change feed: every update shown inside the timetable, not just a toast -->
+        <div class="change-feed" id="change-feed" hidden>
+          <div class="change-feed__head">
+            <div class="change-feed__head-row">
+              <span class="change-feed__title">
+                <svg class="ui-icon ui-icon--sm"><use href="#icon-bell"></use></svg>
+                Live timetable changes
+              </span>
+              <span class="change-feed__meta" id="change-feed-meta"></span>
+            </div>
+            <div class="change-feed__summary" id="change-feed-summary"></div>
+          </div>
+          <div class="change-feed__list" id="change-feed-list"></div>
+        </div>
+
+        <!-- Official Scientia Legacy Bar -->
+        <div class="scientia-subbar">
+          <div class="scientia-subbar__left">
+            <button class="legacy-archive-link" id="link-archive-year">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-book"></use></svg>
+              Click here for last year's timetable (2025/26)
+            </button>
+            <button class="legacy-archive-link" id="link-next-year">
+              <svg class="ui-icon ui-icon--xs text-charcoal"><use href="#icon-info"></use></svg>
+              Next Year's Timetable (2027/28 Provisional)
+            </button>
+          </div>
+          <div class="scientia-subbar__right">
+            <span class="scientia-note">
+              <svg class="ui-icon ui-icon--xs text-muted"><use href="#icon-clock"></use></svg>
+              Teaching commences on the hour &amp; ends 10 mins before the hour
+            </span>
+          </div>
+        </div>
+
+        <!-- 1. View Mode Switcher Tabs -->
+        <div class="view-mode-bar" role="tablist" aria-label="Timetable Explorer Mode">
+          <button class="mode-tab active" data-mode="my" role="tab" aria-selected="true">
+            <svg class="ui-icon"><use href="#icon-user"></use></svg>
+            <span>My Timetable</span>
+          </button>
+          <button class="mode-tab" data-mode="programme" role="tab" aria-selected="false">
+            <svg class="ui-icon"><use href="#icon-grad-cap"></use></svg>
+            <span>Programme &amp; Year</span>
+          </button>
+          <button class="mode-tab" data-mode="module" role="tab" aria-selected="false">
+            <svg class="ui-icon"><use href="#icon-book"></use></svg>
+            <span>Module Directory</span>
+          </button>
+          <button class="mode-tab" data-mode="lecturer" role="tab" aria-selected="false">
+            <svg class="ui-icon"><use href="#icon-lecturer"></use></svg>
+            <span>Lecturer / Staff</span>
+          </button>
+          <button class="mode-tab" data-mode="room" role="tab" aria-selected="false">
+            <svg class="ui-icon"><use href="#icon-door"></use></svg>
+            <span>Room Availability</span>
+          </button>
+        </div>
+
+        <!-- 2. Dynamic Context Selector Cards -->
+        <!-- Programme Context -->
+        <div class="context-card" id="programme-context-card" hidden>
+          <div class="context-card__row">
+            <div class="context-field">
+              <label for="prog-dept-select">Department:</label>
+              <select id="prog-dept-select" class="gold-select">
+                <option value="computing" selected>Computing</option>
+                <option value="anthropology">Anthropology</option>
+                <option value="media">Media, Communications &amp; Cultural Studies</option>
+                <option value="design">Design &amp; Creative Arts</option>
+                <option value="psychology">Psychology</option>
+              </select>
+            </div>
+            <div class="context-field filter-field">
+              <label for="prog-filter-input">Filter Programme:</label>
+              <div class="search-input-wrap">
+                <svg class="ui-icon input-icon"><use href="#icon-search"></use></svg>
+                <input type="text" id="prog-filter-input" class="gold-input" placeholder="Keyword (e.g. CS, Creative, Data)..." />
+              </div>
+            </div>
+            <div class="context-field flex-2">
+              <label for="programme-select-dropdown">Select Programme &amp; Year Group:</label>
+              <select id="programme-select-dropdown" class="gold-select">
+                <option value="bsc_cs_y2" selected>FT BSC COMPUTER SCIENCE (Year 2) · Nazmul's Cohort</option>
+                <option value="bsc_cs_y1">FT BSC COMPUTER SCIENCE (Year 1)</option>
+                <option value="bsc_cs_y3">FT BSC COMPUTER SCIENCE (Year 3)</option>
+                <option value="bsc_creative_y2">FT BSC CREATIVE COMPUTING (Year 2)</option>
+                <option value="msc_data_sci">FT MSC DATA SCIENCE AND ARTIFICIAL INTELLIGENCE</option>
+                <option value="ba_anthro_y1">FT BA ANTHROPOLOGY (Year 1)</option>
+                <option value="ba_anthro_y2">FT BA ANTHROPOLOGY (Year 2)</option>
+                <option value="ba_acting_y1">FT BA ACTING AND PERFORMANCE MAKING (Year 1)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module Context -->
+        <div class="context-card" id="module-context-card" hidden>
+          <div class="context-card__row">
+            <div class="context-field">
+              <label for="mod-dept-select">Department:</label>
+              <select id="mod-dept-select" class="gold-select">
+                <option value="computing" selected>Computing</option>
+                <option value="anthropology">Anthropology</option>
+                <option value="icce">ICCE / Creative Entrepreneurship</option>
+              </select>
+            </div>
+            <div class="context-field flex-2">
+              <label for="module-select-dropdown">Select Goldsmiths Module:</label>
+              <select id="module-select-dropdown" class="gold-select">
+                <option value="IS52046B" selected>IS52046B | HUMAN-COMPUTER INTERACTION (MILLS, Gregory)</option>
+                <option value="IS52059B">IS52059B | OBJECT ORIENTED PROGRAMMING (PUTNAM, Lance)</option>
+                <option value="IS52061A">IS52061A | DATA PROGRAMMING FOR ARTIFICIAL INTELLIGENCE (RAVIKUMAR, Prashanth)</option>
+                <option value="IS52060B">IS52060B | SOFTWARE DEVELOPMENT AND DESIGN (McGRATH, Sean)</option>
+                <option value="IS52027A">IS52027A | UNDERSTANDING CREATIVITY (MORGAN, Henry)</option>
+                <option value="IS51001B">IS51001B | INTRO TO COMPUTER PROGRAMMING (JAVA)</option>
+                <option value="IS53021A">IS53021A | ADVANCED ARTIFICIAL INTELLIGENCE &amp; DEEP LEARNING</option>
+                <option value="AN50004B">AN50004B | WAYS INTO ANTHROPOLOGY</option>
+                <option value="AN50005B">AN50005B | CONTEMPORARY ISSUES IN ANTHROPOLOGY</option>
+              </select>
+            </div>
+          </div>
+          <div class="quick-module-chips">
+            <span class="chip-label">Quick select:</span>
+            <button class="quick-chip" data-code="IS52046B">HCI (IS52046B)</button>
+            <button class="quick-chip" data-code="IS52059B">OOP (IS52059B)</button>
+            <button class="quick-chip" data-code="IS52061A">AI Data Prog (IS52061A)</button>
+            <button class="quick-chip" data-code="IS52060B">Software Dev (IS52060B)</button>
+            <button class="quick-chip" data-code="IS52027A">Creativity (IS52027A)</button>
+            <button class="quick-chip" data-code="IS51001B">Year 1 Java (IS51001B)</button>
+            <button class="quick-chip" data-code="AN50004B">Anthropology (AN50004B)</button>
+          </div>
+        </div>
+
+        <!-- Lecturer Context -->
+        <div class="context-card" id="lecturer-context-card" hidden>
+          <div class="context-field">
+            <label for="lecturer-select">Academic Staff / Lecturer:</label>
+            <select id="lecturer-select" class="gold-select">
+              <option value="mills" selected>Dr. Gregory Mills · Human-Computer Interaction &amp; Interaction Design</option>
+              <option value="putnam">Lance Putnam · Object-Oriented Programming &amp; Graphics</option>
+              <option value="ravikumar">Dr. Prashanth Ravikumar · AI &amp; Data Programming</option>
+              <option value="mcgrath">Sean McGrath · Software Development &amp; Architecture</option>
+              <option value="morgan">Henry Morgan · Understanding Creativity (ICCE)</option>
+              <option value="unal">Alperen Unal · AI &amp; OOP Laboratory Demonstrations</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Room / Lab Availability Context -->
+        <div class="context-card" id="room-context-card" hidden>
+          <div class="context-card__row">
+            <div class="context-field flex-2">
+              <label for="room-select-dropdown">Select Campus Room or Computer Lab:</label>
+              <select id="room-select-dropdown" class="gold-select">
+                <option value="CGB102" selected>CGB 102 - MAC Lab - Comp (Caroline Graveson Bldg - Batavia Rd)</option>
+                <option value="RHB122">RHB 122 - Main Lecture Theatre (Richard Hoggart Main Building)</option>
+                <option value="RHB124">RHB 124 - Seminar Room (Richard Hoggart Main Building)</option>
+                <option value="PSHLKJ">PSH LKJ - Large Lecture Hall (Professor Stuart Hall Building)</option>
+                <option value="PSH326">PSH 326 - Lecture Room (Professor Stuart Hall Building)</option>
+                <option value="LIB">Goldsmiths Rutherford Library (Silent &amp; Group Study)</option>
+              </select>
+            </div>
+            <div class="context-field">
+              <span class="room-status-badge" id="room-live-status">FREE NOW (until 15:00)</span>
+            </div>
+            <div class="context-field" style="align-self:flex-end;">
+              <button class="gold-btn gold-btn--primary" id="room-navigate-btn">
+                <svg class="ui-icon"><use href="#icon-walk"></use></svg>
+                Walk Here on Map
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Academic Year & Horizon Navigator -->
+        <div class="date-nav-bar">
+          <div class="date-nav-bar__selects">
+            <!-- Academic Year -->
+            <div class="select-group">
+              <label for="academic-year-select">Academic Year:</label>
+              <select id="academic-year-select" class="gold-select">
+                <option value="2026-27" selected>2026/27 (Current Academic Year)</option>
+                <option value="2025-26">2025/26 (Last Year's Timetable - Archived)</option>
+                <option value="2027-28">2027/28 (Next Year - Provisional w/c 21 Sep)</option>
+              </select>
+            </div>
+
+            <!-- Term Horizon -->
+            <div class="select-group">
+              <label for="term-select">Term Horizon:</label>
+              <select id="term-select" class="gold-select">
+                <option value="autumn" selected>Autumn Term (Term 1: Oct–Dec 2026)</option>
+                <option value="spring">Spring Term (Term 2: Jan–Mar 2027)</option>
+                <option value="summer">Summer Resits &amp; Final Projects</option>
+              </select>
+            </div>
+
+            <!-- Week Selector -->
+            <div class="select-group">
+              <label for="week-select-dropdown">Week:</label>
+              <select id="week-select-dropdown" class="gold-select">
+                <option value="8">Week 08 (27 Oct – 02 Nov 2026)</option>
+                <option value="9">Week 09 (03 Nov – 09 Nov 2026)</option>
+                <option value="14" selected>Week 14 (09 Nov – 15 Nov 2026) · Current</option>
+                <option value="15">Week 15 (16 Nov – 22 Nov 2026)</option>
+                <option value="16">Week 16 (23 Nov – 29 Nov 2026)</option>
+                <option value="18">Week 18 (07 Dec – 13 Dec 2026) · Next Month</option>
+                <option value="20">Week 20 (11 Jan – 17 Jan 2027) · Spring Term</option>
+                <option value="24">Week 24 (08 Feb – 14 Feb 2027) · Reading Week</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Stepper, Quick Horizon Buttons & Report View Toggle -->
+          <div class="week-stepper-row">
+            <div class="week-stepper">
+              <button class="gold-stepper-btn" id="prev-week-btn" title="Previous Week" aria-label="Previous Week">
+                <svg class="ui-icon"><use href="#icon-arrow-left"></use></svg>
+                <span>Prev</span>
+              </button>
+              <span class="current-week-display" id="current-week-display">
+                <strong>Week 14</strong> · 09–15 Nov 2026
+              </span>
+              <button class="gold-stepper-btn" id="next-week-btn" title="Next Week" aria-label="Next Week">
+                <span>Next</span>
+                <svg class="ui-icon"><use href="#icon-arrow-right"></use></svg>
+              </button>
+            </div>
+
+            <!-- Quick Horizon Shortcuts -->
+            <div class="quick-horizon-buttons">
+              <button class="gold-horizon-btn" id="btn-next-month">Next Month (Dec)</button>
+              <button class="gold-horizon-btn" id="btn-next-term">Spring Term (Jan)</button>
+              <button class="gold-horizon-btn" id="btn-today-reset">Jump to Today</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Dynamic Context Banner -->
+        <div class="timetable-context-banner" id="timetable-context-banner">
+          <div class="context-banner__main">
+            <span class="context-banner__tag" id="banner-tag">MY SCHEDULE</span>
+            <span class="context-banner__title" id="banner-title">Nazmul Hossain (512191BY2) · BSc Computer Science Year 2 · Week 14</span>
+          </div>
+          <button class="context-banner__reset-btn" id="banner-reset-btn" hidden>Return to My Timetable</button>
+        </div>
+
+        <!-- 5. WEEKLY GRID TIMETABLE (desktop only — hidden below 900px) -->
+        <div id="weekly-grid-container" class="grid-timetable-wrap">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <!-- 6. DAY-BY-DAY TIMELINE CARDS (mobile view — hidden on desktop) -->
+        <div id="daily-cards-wrap" hidden>
+          <!-- Day switcher tabs -->
+          <div class="day-tabs" role="tablist" aria-label="Choose a day">
+            <button class="day-tab" role="tab" data-day="mon" aria-label="Monday">Mon</button>
+            <button class="day-tab" role="tab" data-day="tue" aria-label="Tuesday">Tue</button>
+            <button class="day-tab" role="tab" data-day="wed" aria-label="Wednesday">Wed</button>
+            <button class="day-tab active" role="tab" data-day="thu" aria-label="Thursday">Thu</button>
+            <button class="day-tab" role="tab" data-day="fri" aria-label="Friday">Fri</button>
+          </div>
+
+          <!-- Schedule Container -->
+          <div id="schedule-container">
+            <div class="day-panel" data-panel="mon" hidden><div class="timeline" id="timeline-mon"></div></div>
+            <div class="day-panel" data-panel="tue" hidden><div class="timeline" id="timeline-tue"></div></div>
+            <div class="day-panel" data-panel="wed" hidden><div class="timeline" id="timeline-wed"></div></div>
+            <div class="day-panel" data-panel="thu"><div class="timeline" id="timeline-thu"></div></div>
+            <div class="day-panel" data-panel="fri" hidden><div class="timeline" id="timeline-fri"></div></div>
+          </div>
+        </div>
+
+        <!-- Explanatory footer: part of the timetable, not a detached card -->
+        <div class="timetable-note" id="timetable-note" hidden>
+          <svg class="ui-icon ui-icon--sm"><use href="#icon-info"></use></svg>
+          <p>Status keywords — Cancelled, Moved, Rescheduled, Online, Tutor and Extra — mark sessions updated by the department. A cancelled session is removed from the timetable and offers “Remove from calendar”, so the old event leaves your calendar too.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         5. CAMPUS MAP & LIVE WALKING NAVIGATION
+    ══════════════════════════════════════════════════════════════════ -->
+    <section class="gold-section map-section" id="map-section">
+      <div class="gold-container">
+        <div class="map-section__header">
+          <div>
+            <span class="gold-eyebrow">Wayfinding &amp; Building Access</span>
+            <h2 class="section-title">
+              <svg class="ui-icon text-charcoal"><use href="#icon-nav"></use></svg>
+              Campus Map &amp; Walking Nav
+            </h2>
+            <p class="section-sub">Official Goldsmiths site layout calibrated with building entrances, cafés, and turn-by-turn guidance.</p>
+          </div>
+          <div class="map-filter-bar">
+            <button class="map-filter active" data-filter="all">
+              <span>All Locations</span>
+            </button>
+            <button class="map-filter" data-filter="class">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-door"></use></svg>
+              <span>My Classes</span>
+            </button>
+            <button class="map-filter" data-filter="study">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-book"></use></svg>
+              <span>Study Spaces</span>
+            </button>
+            <button class="map-filter" data-filter="food">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-coffee"></use></svg>
+              <span>Cafés &amp; Food</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Walking Navigation Card -->
+        <div class="active-nav-card" id="active-nav-card" hidden>
+          <div class="active-nav-card__header">
+            <div class="active-nav-card__badge">
+              <svg class="ui-icon ui-icon--sm"><use href="#icon-walk"></use></svg>
+              Walking Navigation
+            </div>
+            <button class="active-nav-card__close" id="clear-route-btn" title="Clear walking route">
+              <svg class="ui-icon ui-icon--xs"><use href="#icon-close"></use></svg>
+              Clear Route
+            </button>
+          </div>
+          <div class="active-nav-card__headline">
+            <div class="active-nav-card__endpoints">
+              <span class="point-origin" id="nav-origin-label">
+                <svg class="ui-icon ui-icon--sm"><use href="#icon-pin"></use></svg>
+                Richard Hoggart Building
+              </span>
+              <span class="point-arrow">
+                <svg class="ui-icon ui-icon--sm"><use href="#icon-arrow-right"></use></svg>
+              </span>
+              <span class="point-dest" id="nav-dest-label">
+                <svg class="ui-icon ui-icon--sm text-charcoal"><use href="#icon-flag"></use></svg>
+                Caroline Graveson Building · CGB 102
+              </span>
+            </div>
+            <div class="active-nav-card__stats" id="nav-stats">
+              <span class="active-nav-card__time" id="nav-time">
+                <svg class="ui-icon ui-icon--xs"><use href="#icon-clock"></use></svg>
+                ~5 min walk
+              </span>
+              <span class="active-nav-card__dist" id="nav-dist">348 metres</span>
+            </div>
+          </div>
+          <div class="active-nav-card__instruction" id="nav-summary-instruction">
+            Exit RHB onto Lewisham Way, walk northwest toward New Cross Gate, and turn into Batavia Road.
+          </div>
+          <div class="active-nav-card__buttons">
+            <button class="gold-btn gold-btn--primary" id="open-full-nav-modal-btn">
+              <svg class="ui-icon"><use href="#icon-nav"></use></svg>
+              View Step-by-Step Directions
+            </button>
+            <a class="gold-btn gold-btn--secondary" id="active-gmaps-link" target="_blank" rel="noopener">
+              <svg class="ui-icon"><use href="#icon-external"></use></svg>
+              Open in Google Maps
+            </a>
+          </div>
+        </div>
+
+        <!-- Map Controls & Route Shortcuts -->
+        <div class="map-controls-row">
+          <div class="map-legend">
+            <span class="legend-item">
+              <svg class="legend-glyph legend-glyph--user"><use href="#icon-map-pin"></use></svg>You
+            </span>
+            <span class="legend-item">
+              <svg class="legend-glyph legend-glyph--class"><use href="#icon-map-pin"></use></svg>Classes
+            </span>
+            <span class="legend-item">
+              <svg class="legend-glyph legend-glyph--study"><use href="#icon-map-pin"></use></svg>Study spaces
+            </span>
+            <span class="legend-item">
+              <svg class="legend-glyph legend-glyph--food"><use href="#icon-map-pin"></use></svg>Cafés
+            </span>
+          </div>
+          <div class="map-quick-links">
+            <button class="quick-route-btn" data-from="RHB" data-to="CGB">
+              <span>Richard Hoggart Building</span>
+              <svg class="ui-icon ui-icon--xs route-glyph"><use href="#icon-arrow-right"></use></svg>
+              <span>Caroline Graveson Building</span>
+            </button>
+            <button class="quick-route-btn" data-from="CGB" data-to="RHB">
+              <span>Caroline Graveson Building</span>
+              <svg class="ui-icon ui-icon--xs route-glyph"><use href="#icon-arrow-right"></use></svg>
+              <span>Richard Hoggart Building</span>
+            </button>
+            <button class="quick-route-btn" data-from="RHB" data-to="LIB">
+              <span>Richard Hoggart Building</span>
+              <svg class="ui-icon ui-icon--xs route-glyph"><use href="#icon-arrow-right"></use></svg>
+              <span>Rutherford Building &amp; Library</span>
+            </button>
+            <button class="quick-route-btn" data-from="RHB" data-to="PSH">
+              <span>Richard Hoggart Building</span>
+              <svg class="ui-icon ui-icon--xs route-glyph"><use href="#icon-arrow-right"></use></svg>
+              <span>Professor Stuart Hall Building</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Campus site plan (Leaflet canvas) with fixed map furniture -->
+        <div class="map-shell">
+          <div id="campus-map" class="campus-map-frame"></div>
+          <div class="map-plan-furniture" aria-hidden="true">
+            <div class="map-north-arrow">
+              <svg viewBox="0 0 24 24"><path d="M12 2 18 21 12 16.6 6 21Z" fill="currentColor"/></svg>
+              <span>N</span>
+            </div>
+            <div class="map-scalebar">
+              <span class="map-scalebar__line" id="map-scalebar-line"></span>
+              <span class="map-scalebar__label" id="map-scalebar-label">100 m</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Building / Café Details Panel (Tapping Marker Slides this into view) -->
+        <div class="building-panel" id="building-panel" hidden>
+          <div class="building-panel__header">
+            <div>
+              <div class="building-panel__num" id="bp-num">Building 25 · Main Campus</div>
+              <h3 class="building-panel__name" id="bp-name">Richard Hoggart Building</h3>
+              <p class="building-panel__room" id="bp-room">RHB 122 · Great Hall · Student Hub</p>
+            </div>
+            <button class="building-panel__close" id="bp-close" aria-label="Close building panel">
+              <svg class="ui-icon"><use href="#icon-close"></use></svg>
+            </button>
+          </div>
+          <p class="building-panel__desc" id="bp-desc">The main historic college building facing Lewisham Way.</p>
+          <div class="building-panel__tags" id="bp-tags"></div>
+          <div class="building-panel__actions">
+            <button class="gold-btn gold-btn--primary" id="bp-navigate">
+              <svg class="ui-icon"><use href="#icon-walk"></use></svg>
+              Walk Here from Current Location
+            </button>
+            <a class="gold-btn gold-btn--secondary" id="bp-directions" target="_blank" rel="noopener">
+              <svg class="ui-icon"><use href="#icon-external"></use></svg>
+              Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         6. LIVE CALENDAR SYNC (.ICS FEEDS)
+    ══════════════════════════════════════════════════════════════════ -->
+    <section class="gold-section sync-section" id="sync">
+      <div class="gold-container">
+        <div class="section-heading">
+          <span class="gold-eyebrow">Device Integration</span>
+          <h2 class="section-title">
+            <svg class="ui-icon text-charcoal"><use href="#icon-calendar"></use></svg>
+            Calendar Sync — Apple, Google &amp; Outlook
+          </h2>
+          <p class="section-sub">Take the timetable, and every change in it, into Apple, Google or Microsoft Calendar — each class keeps one stable entry, so an update replaces the old details instead of duplicating them.</p>
+        </div>
+
+        <div class="sync-cards">
+          <!-- Apple Calendar -->
+          <div class="sync-card">
+            <div class="sync-card__icon-wrap">
+              <svg class="ui-icon ui-icon--lg"><use href="#icon-apple"></use></svg>
+            </div>
+            <div class="sync-card__info">
+              <strong>Apple Calendar (iPhone &amp; Mac)</strong>
+              <span>One tap to add the whole week; updates replace the same entry</span>
+            </div>
+            <button class="gold-btn gold-btn--secondary gold-btn--sm" data-sync="apple">Add to Calendar</button>
+          </div>
+
+          <!-- Google Calendar -->
+          <div class="sync-card">
+            <div class="sync-card__icon-wrap">
+              <svg class="ui-icon ui-icon--lg"><use href="#icon-google"></use></svg>
+            </div>
+            <div class="sync-card__info">
+              <strong>Google Calendar (Android &amp; Web)</strong>
+              <span>Settings → Import &amp; export → select the downloaded file</span>
+            </div>
+            <button class="gold-btn gold-btn--secondary gold-btn--sm" data-sync="google">Download .ics</button>
+          </div>
+
+          <!-- Microsoft Outlook -->
+          <div class="sync-card">
+            <div class="sync-card__icon-wrap">
+              <svg class="ui-icon ui-icon--lg"><use href="#icon-outlook"></use></svg>
+            </div>
+            <div class="sync-card__info">
+              <strong>Microsoft Outlook</strong>
+              <span>Add calendar → Upload from file</span>
+            </div>
+            <button class="gold-btn gold-btn--secondary gold-btn--sm" data-sync="outlook">Download .ics</button>
+          </div>
+        </div>
+
+        <div class="sync-note">
+          <h3 class="sync-note__title">How a change reaches your calendar</h3>
+          <ol class="sync-note__list">
+            <li><strong>One stable entry per class.</strong> Every session has a fixed UID, and any change is re-sent with a higher SEQUENCE number — your calendar updates the existing event instead of creating a duplicate.</li>
+            <li><strong>Cancellations arrive as cancelled events,</strong> so the entry stays in your calendar but shows as cancelled rather than silently disappearing.</li>
+            <li><strong>Subscribed feeds are polled, not pushed:</strong> Google checks every few hours (up to 24 h), Outlook 1–24 h, Apple every 5 minutes to a week depending on your setting. A room move five minutes before the lecture will not always win that race.</li>
+            <li><strong>So the timetable above is the source of truth.</strong> Each change has “Add updated session”, which drops that one corrected event straight into your calendar — the reliable path for last-minute moves.</li>
+          </ol>
+        </div>
+        <div class="sync-toast" id="sync-toast">
+          <svg class="ui-icon ui-icon--sm text-emerald"><use href="#icon-check"></use></svg>
+          <span>Calendar file ready.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       7. OFFICIAL GOLDSMITHS FOOTER (Matching gold.ac.uk)
+  ══════════════════════════════════════════════════════════════════ -->
+  <footer class="gold-footer" id="gold-footer">
+    <div class="gold-container">
+      <div class="gold-footer__main">
+        <!-- Brand & Address Column -->
+        <div class="gold-footer__col gold-footer__col--brand">
+          <svg class="gold-brand__svg gold-brand__svg--footer" aria-hidden="true">
+            <use href="#icon-goldsmiths-logo"></use>
+          </svg>
+          <address class="gold-footer__address">
+            Goldsmiths, University of London<br />
+            New Cross, London, SE14 6NW<br />
+            United Kingdom
+          </address>
+          <p class="gold-footer__tel">
+            Tel: <a href="tel:+442079197171">+44 (0)20 7919 7171</a>
+          </p>
+        </div>
+
+        <!-- Campus & Study Links -->
+        <div class="gold-footer__col">
+          <h4 class="gold-footer__title">Campus &amp; Study</h4>
+          <ul class="gold-footer__list">
+            <li><a href="#map-section">Interactive Campus Map</a></li>
+            <li><a href="https://www.gold.ac.uk/library/" target="_blank" rel="noopener">Library &amp; Study Spaces</a></li>
+            <li><a href="#week" onclick="setExplorerMode('room')">Computing Labs (CGB 102)</a></li>
+            <li><a href="#map-section" onclick="triggerCafeFilter()">Campus Cafés &amp; Dining</a></li>
+            <li><a href="https://www.gold.ac.uk/media/docs/about/Campus-Map-Accessibility.pdf" target="_blank" rel="noopener">Accessibility Guide (PDF)</a></li>
+          </ul>
+        </div>
+
+        <!-- Student Resources -->
+        <div class="gold-footer__col">
+          <h4 class="gold-footer__title">Student Services</h4>
+          <ul class="gold-footer__list">
+            <li><a href="https://learn.gold.ac.uk/" target="_blank" rel="noopener">Learn.gold (VLE)</a></li>
+            <li><a href="https://www.gold.ac.uk/students/" target="_blank" rel="noopener">Student Hub &amp; Enrolment</a></li>
+            <li><a href="https://www.goldsmithssu.org/" target="_blank" rel="noopener">Students' Union (SU)</a></li>
+            <li><a href="https://www.gold.ac.uk/it/" target="_blank" rel="noopener">IT &amp; IS Service Desk</a></li>
+            <li><a href="https://mytimetable.gold.ac.uk/default.aspx" target="_blank" rel="noopener">Scientia Timetable Server</a></li>
+          </ul>
+        </div>
+
+        <!-- Academic Horizons -->
+        <div class="gold-footer__col">
+          <h4 class="gold-footer__title">Academic Horizons</h4>
+          <ul class="gold-footer__list">
+            <li><a href="#week" onclick="setHorizonYear('2026-27')">Autumn Term 2026/27</a></li>
+            <li><a href="#week" onclick="setHorizonTerm('spring')">Spring Term 2027 Preview</a></li>
+            <li><a href="#week" onclick="setHorizonYear('2025-26')">2025/26 Timetable Archive</a></li>
+            <li><a href="#week" onclick="setHorizonYear('2027-28')">2027/28 Provisional</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="gold-footer__bottom">
+        <p class="gold-footer__copy">
+          &copy; 2026 Goldsmiths, University of London. Student timetable prototype for IS52046B Human-Computer Interaction (Milestone 2), built by Nazmul Hossain (512191BY2).
+        </p>
+        <div class="gold-footer__bottom-links">
+          <a href="https://www.gold.ac.uk/governance/information-governance/cookies/" target="_blank" rel="noopener">Cookies</a>
+          <a href="https://www.gold.ac.uk/governance/information-governance/privacy/" target="_blank" rel="noopener">Privacy Notice</a>
+          <a href="https://www.gold.ac.uk/accessibility/" target="_blank" rel="noopener">Accessibility Statement</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       8. MOBILE BOTTOM QUICK NAVIGATION BAR (App-Like Thumb Reach)
+  ══════════════════════════════════════════════════════════════════ -->
+  <nav class="mobile-bottom-bar" aria-label="Mobile Navigation">
+    <a href="#today" class="mobile-bottom-bar__item active" id="mob-nav-today">
+      <svg class="ui-icon"><use href="#icon-clock"></use></svg>
+      <span>Today</span>
+    </a>
+    <a href="#week" class="mobile-bottom-bar__item" id="mob-nav-week">
+      <svg class="ui-icon"><use href="#icon-grid"></use></svg>
+      <span>Timetable</span>
+    </a>
+    <a href="#map-section" class="mobile-bottom-bar__item" id="mob-nav-map">
+      <svg class="ui-icon"><use href="#icon-pin"></use></svg>
+      <span>Map</span>
+    </a>
+    <a href="#map-section" class="mobile-bottom-bar__item" id="mob-nav-cafes" onclick="triggerCafeFilter()">
+      <svg class="ui-icon"><use href="#icon-coffee"></use></svg>
+      <span>Cafés</span>
+    </a>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       9. WALKING NAVIGATION MODAL (Interactive Turn-by-Turn Route)
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="map-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal modal--navigation">
+      <div class="modal__header">
+        <h2 class="modal__title" id="modal-room-title">CGB 102 – Caroline Graveson Building</h2>
+        <button class="modal__close" id="close-modal" aria-label="Close directions">
+          <svg class="ui-icon"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+
+      <!-- Quick Starting Location Selector inside Modal -->
+      <div class="modal__origin-bar">
+        <label class="modal__origin-label" for="modal-origin-select">
+          <svg class="ui-icon ui-icon--sm"><use href="#icon-location"></use></svg>
+          Starting from:
+        </label>
+        <select class="gold-select modal__origin-select" id="modal-origin-select">
+          <option value="RHB" selected>Richard Hoggart Building</option>
+          <option value="CGB">Caroline Graveson Building</option>
+          <option value="PSH">Professor Stuart Hall Building</option>
+          <option value="LIB">Rutherford Building &amp; Library</option>
+          <option value="BEN">Ben Pimlott Building</option>
+          <option value="SU">Students' Union Building</option>
+          <option value="WHITEHEAD">Whitehead Building</option>
+          <option value="GPS">My Real-Time GPS Location</option>
+        </select>
+      </div>
+
+      <!-- Modal Map -->
+      <div class="modal__map-wrap">
+        <div id="modal-map"></div>
+      </div>
+
+      <!-- Turn-by-Turn Directions (Matching Attachment 3 & 4 with red circle numbers 1, 2, 3) -->
+      <div class="modal__directions" id="modal-directions"></div>
+
+      <!-- Route walk time & stats (Matching Attachment 3 & 4 pale yellow box) -->
+      <div class="modal__walk-time" id="modal-walk-time">
+        <svg class="ui-icon ui-icon--sm"><use href="#icon-walk"></use></svg>
+        <span id="modal-walk-time-text">Walking time from your starting point</span>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal__footer">
+        <a class="gold-btn gold-btn--primary" id="modal-gmaps-link" target="_blank" rel="noopener">
+          <svg class="ui-icon"><use href="#icon-compass"></use></svg>
+          <span>Open in Google Maps Walking Nav</span>
+        </a>
+        <button class="gold-btn gold-btn--secondary" id="modal-close-bottom">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       10. STUDY SPACES MODAL
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="spaces-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal modal--spaces">
+      <div class="modal__header">
+        <div>
+          <span class="modal__eyebrow">Gap-Time Optimization</span>
+          <h2 class="modal__title">Free Campus Study Spaces</h2>
+        </div>
+        <button class="modal__close" id="close-spaces-modal" aria-label="Close study spaces">
+          <svg class="ui-icon"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+      <p class="modal__sub" id="spaces-gap-label">Currently unbooked rooms during your timetable gap</p>
+      <ul class="spaces-list" id="spaces-list"></ul>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
